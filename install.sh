@@ -3,7 +3,7 @@ set -euo pipefail
 
 usage() {
     cat <<'EOF'
-Usage: sudo bash install.sh [--user USER] [--device /dev/PATH] [--baud RATE]
+Usage: sudo bash install.sh [--user USER] [--device /dev/PATH] [--baud RATE] [--data-dir PATH]
                             [--syncthing] [--station NAME --status-target USER@HOST]
 EOF
 }
@@ -13,6 +13,7 @@ fail() { printf '%s\n' "$*" >&2; exit 1; }
 run_user=${SUDO_USER:-}
 device=/dev/ttyACM0
 baud=38400
+data_dir=
 syncthing=false
 station=
 status_target=
@@ -20,12 +21,13 @@ while (( $# )); do
     case "$1" in
         -h|--help) usage; exit 0 ;;
         --syncthing) syncthing=true; shift ;;
-        --user|--device|--baud|--station|--status-target)
+        --user|--device|--baud|--data-dir|--station|--status-target)
             (( $# >= 2 )) && [[ $2 != --* && -n $2 ]] || fail "Missing value for $1"
             case "$1" in
                 --user) run_user=$2 ;;
                 --device) device=$2 ;;
                 --baud) baud=$2 ;;
+                --data-dir) data_dir=$2 ;;
                 --station) station=$2 ;;
                 --status-target) status_target=$2 ;;
             esac
@@ -48,7 +50,10 @@ if [[ -n $station || -n $status_target ]]; then
 fi
 
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-data_dir=$run_home/navpod_raw
+data_dir=${data_dir:-$run_home/navpod_raw}
+[[ $data_dir =~ ^/home/[a-zA-Z0-9._/-]+$ ]] || fail 'Data directory must be an absolute path under the service user home, with no spaces.'
+data_dir=$(realpath -m -- "$data_dir")
+[[ $data_dir == "$run_home/"* && $data_dir != "$run_home/" ]] || fail 'Data directory must be inside the service user home.'
 ssh_cmd='ssh -o BatchMode=yes -o ConnectTimeout=10'
 
 # Refuse an overlapping legacy deletion/transfer schedule before changing anything.
@@ -61,6 +66,7 @@ if command -v crontab >/dev/null; then
 fi
 
 packages=()
+if [[ ! -x /usr/bin/python3 ]]; then packages+=(python3); fi
 if $syncthing && ! command -v syncthing >/dev/null; then packages+=(syncthing); fi
 if [[ -n $station ]] && ! command -v rsync >/dev/null; then packages+=(rsync); fi
 if (( ${#packages[@]} )); then
@@ -87,6 +93,7 @@ install -d -m 0755 /etc/navpod /usr/local/lib/navpod
 for script in "$repo"/scripts/*.sh; do
     install -m 0755 "$script" /usr/local/lib/navpod/
 done
+install -m 0644 "$repo/scripts/logger.py" /usr/local/lib/navpod/logger.py
 for unit in navpod-uart-logger.service navpod-status.service navpod-status.timer \
     navpod-clean.service navpod-clean.timer navpod-status-sync.service navpod-status-sync.timer; do
     install -m 0644 "$repo/systemd/$unit" "/etc/systemd/system/$unit"

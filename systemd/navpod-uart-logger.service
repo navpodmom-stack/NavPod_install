@@ -5,7 +5,7 @@ StartLimitIntervalSec=0
 [Service]
 Type=simple
 EnvironmentFile=/etc/navpod/station.conf
-ExecStart=/usr/local/lib/navpod/logger.sh
+ExecStart=/usr/bin/python3 /usr/local/lib/navpod/logger.py
 Restart=on-failure
 RestartSec=5s
 

@@ -9,4 +9,5 @@ jobs:
           for script in install.sh scripts/*.sh tests/*.sh; do bash -n "$script"; done
           for timer in systemd/*.timer; do systemd-analyze calendar "$(sed -n 's/^OnCalendar=//p' "$timer")"; done
           bash install.sh --help
+          python3 -B tests/test_logger.py
           bash tests/smoke.sh

@@ -1,6 +1,6 @@
 # NavPod 測站安裝包
 
-適用於 Raspberry Pi 5、Raspberry Pi OS 64-bit 和透過 USB 連接的 u-blox ZED-F9P。安裝器會配置開機錄製 UBX、每五分鐘更新狀態 CSV、每日清理舊檔，並可啟用 Syncthing 和狀態回傳排程。請先在一台新測站驗收，再部署到其他站。
+適用於 Raspberry Pi 5、Raspberry Pi OS 64-bit 和透過 USB 或 UART 連接的 u-blox ZED-F9P。安裝器會配置開機錄製 UBX、每五分鐘更新狀態 CSV、每日清理舊檔，並可啟用 Syncthing 和狀態回傳排程。請先在一台測站驗收，再部署到其他站。
 
 ## 1. 設定 F9P
 
@@ -24,10 +24,17 @@ sudo bash install.sh --syncthing
 ```
 
 - 預設用執行 sudo 的使用者，讀取 `/dev/ttyACM0`，儲存於該使用者家目錄下的 `navpod_raw/`。可指定 `--user`、`--device` 和 `--baud`。若裝置有固定識別連結，優先用 `ls -l /dev/serial/by-id/` 找到的路徑。
+- 使用 UART 的 ciapi 測站可執行下列指令。先確認 `/dev/ttyAMA3` 已啟用、未被序列主控台或其他記錄器佔用，並讓 F9P 在所連 UART 上以 460800 輸出所需的 UBX 訊息。在 Syncthing 共享中也用同一個資料目錄。
+
+  ```bash
+  sudo bash install.sh --user ciapi --device /dev/ttyAMA3 --baud 460800 --data-dir /home/ciapi/NavPod --syncthing
+  ```
+
+- 記錄器執行期間保持序列埠開啟，每到 UTC 整點就結束上一檔。日期目錄和檔名使用 UTC，檔名時間為該檔第一個完整封包的接收時間。跨整點的封包完整寫在收到最後一段資料的那一小時。第一檔可能不足一小時，沒有收到有效封包的時段不會產生空檔。
 - 安裝器以 Raspberry Pi OS 的 APT 套件來源安裝選用的 Syncthing。若現有站點使用 Syncthing 官方套件來源，可先依[官方 APT 說明](https://apt.syncthing.net/)設定，安裝器會沿用已安裝的程式。
-- 可用同一組參數重跑。設定值以本次參數為準。重新安裝會重啟錄製服務，當時尚未完成的檔案可能留為 `.ubx.tmp`，請在維護時段執行。
+- 可用同一組參數重跑。設定值以本次參數為準。正常停止時會完成當前檔案，異常中斷的檔案可能留為 `.ubx.tmp`。重新安裝會重啟錄製服務，請在維護時段執行。
 - 舊站升級前，先備份站上腳本和資料，安排維護時段。以原安裝帳號執行 `crontab -e`，並用 `sudo crontab -e` 檢查 root 的排程，移除舊的 `aotodelete.sh` 和向 `navpod_direct` 回傳的 rsync 排程。新 timer 會接手。若舊站有自訂 systemd override，先用 `systemctl cat navpod-uart-logger.service`、`systemctl cat navpod-status.service` 和 `systemctl cat navpod-status.timer` 確認相容性。
-- 測站每天 03:00 清理本機超過 45 天的 `.ubx`、3 天的 `.ubx.tmp` 和 15 天的狀態 CSV。
+- 測站每天本機時間 03:00 清理超過 45 天的 `.ubx`、3 天的 `.ubx.tmp` 和 15 天的狀態 CSV。狀態 CSV 仍使用本機日期與時間。
 
 ## 4. 同步 UBX 到中央接收電腦
 
@@ -73,4 +80,4 @@ find "$HOME/navpod_raw" -name '*.ubx.tmp' -size +0c
 tail -n 2 "$HOME/navpod_raw/status/status_$(date +%Y%m%d).csv"
 ```
 
-確認接上 F9P 後 `.ubx.tmp` 會增大，約一小時後出現正式 `.ubx`。狀態 CSV 應有 16 欄且每五分鐘新增一列。重開機後再檢查服務與排程，並在選定的中央端確認有收到檔案。若使用直傳，從 `journalctl -u navpod-status-sync.service` 查看傳輸結果。驗收時應確認檔案內有 RAWX 與 SFRBX，單憑檔案大小無法確認內容。
+若使用自訂資料目錄，請將上面指令中的 `"$HOME/navpod_raw"` 換成該路徑。確認接上 F9P 後 `.ubx.tmp` 會增大，下一個 UTC 整點後出現正式 `.ubx`。狀態 CSV 應有 16 欄且每五分鐘新增一列。重開機後再檢查服務與排程，並在選定的中央端確認有收到檔案。若使用直傳，從 `journalctl -u navpod-status-sync.service` 查看傳輸結果。驗收時應確認檔案內有 RAWX 與 SFRBX，並檢查前後檔案的 RAWX 觀測時間是否連續。
