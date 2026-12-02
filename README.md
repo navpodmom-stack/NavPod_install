@@ -27,7 +27,7 @@ sudo bash install.sh --syncthing
 - 安裝器以 Raspberry Pi OS 的 APT 套件來源安裝選用的 Syncthing。若現有站點使用 Syncthing 官方套件來源，可先依[官方 APT 說明](https://apt.syncthing.net/)設定，安裝器會沿用已安裝的程式。
 - 可用同一組參數重跑。設定值以本次參數為準。重新安裝會重啟錄製服務，當時尚未完成的檔案可能留為 `.ubx.tmp`，請在維護時段執行。
 - 舊站升級前，先備份站上腳本和資料，安排維護時段。以原安裝帳號執行 `crontab -e`，並用 `sudo crontab -e` 檢查 root 的排程，移除舊的 `aotodelete.sh` 和向 `navpod_direct` 回傳的 rsync 排程。新 timer 會接手。若舊站有自訂 systemd override，先用 `systemctl cat navpod-uart-logger.service`、`systemctl cat navpod-status.service` 和 `systemctl cat navpod-status.timer` 確認相容性。
-- 測站每天 03:00 清理本機超過 60 天的 `.ubx`、3 天的 `.ubx.tmp` 和 15 天的狀態 CSV。
+- 測站每天 03:00 清理本機超過 45 天的 `.ubx`、3 天的 `.ubx.tmp` 和 15 天的狀態 CSV。
 
 ## 4. 同步 UBX 到中央接收電腦
 

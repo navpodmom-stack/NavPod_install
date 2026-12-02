@@ -34,10 +34,13 @@ awk -F, 'NF != 16 {exit 1} NR==1 && ($1!="timestamp" || $16!="connect_sessions")
          NR>1 && ($8!=1 || $9 !~ /^[0-9]+$/){exit 1} END {if (NR!=3) exit 1}' "$DATA_DIR"/status/status_*.csv
 
 old_ubx="$DATA_DIR/old.ubx"
+recent_ubx="$DATA_DIR/recent.ubx"
 old_tmp="$DATA_DIR/old.ubx.tmp"
 old_status="$DATA_DIR/status/status_20000101.csv"
-touch -t 200001010000 "$old_ubx" "$old_tmp" "$old_status" "$DATA_DIR/keep.txt"
+touch -d '46 days ago' "$old_ubx"
+touch -d '44 days ago' "$recent_ubx"
+touch -t 200001010000 "$old_tmp" "$old_status" "$DATA_DIR/keep.txt"
 bash "$repo/scripts/clean.sh"
 [[ ! -e $old_ubx && ! -e $old_tmp && ! -e $old_status ]]
-[[ -f $recorded && -f $DATA_DIR/keep.txt ]]
+[[ -f $recorded && -f $recent_ubx && -f $DATA_DIR/keep.txt ]]
 printf 'Recording, 16-column status CSV and retention checks passed.\n'
