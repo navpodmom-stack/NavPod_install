@@ -1,0 +1,13 @@
+[Unit]
+Description=Record F9P raw GNSS data
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/navpod/station.conf
+ExecStart=/usr/local/lib/navpod/logger.sh
+Restart=on-failure
+RestartSec=5s
+
+[Install]
+WantedBy=multi-user.target

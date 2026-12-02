@@ -1,0 +1,10 @@
+[Unit]
+Description=Send NavPod status one minute after collection
+
+[Timer]
+OnCalendar=*-*-* *:01/5:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

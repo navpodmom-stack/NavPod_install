@@ -1,0 +1,7 @@
+[Unit]
+Description=Expire old local NavPod files
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/navpod/station.conf
+ExecStart=/usr/local/lib/navpod/clean.sh

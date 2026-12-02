@@ -1,0 +1,12 @@
+name: Check installer
+on: [push, pull_request]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          for script in install.sh scripts/*.sh tests/*.sh; do bash -n "$script"; done
+          for timer in systemd/*.timer; do systemd-analyze calendar "$(sed -n 's/^OnCalendar=//p' "$timer")"; done
+          bash install.sh --help
+          bash tests/smoke.sh

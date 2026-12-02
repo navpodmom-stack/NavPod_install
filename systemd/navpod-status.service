@@ -1,0 +1,7 @@
+[Unit]
+Description=Collect NavPod status
+
+[Service]
+Type=oneshot
+EnvironmentFile=/etc/navpod/station.conf
+ExecStart=/usr/local/lib/navpod/status.sh
